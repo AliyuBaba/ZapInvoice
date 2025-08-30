@@ -29,6 +29,8 @@ export function LogoUploader({ currentLogo, onLogoChange, className = '' }: Logo
       }
 
       const base64 = await StorageService.convertImageToBase64(file);
+      console.log('Logo uploaded, base64 length:', base64.length);
+      console.log('Logo data URL starts with:', base64.substring(0, 50));
       onLogoChange(base64);
       
       toast({

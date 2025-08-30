@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Invoice, InvoiceItem, CompanyProfile } from '@shared/schema';
 import { InvoiceCalculations } from '@/utils/calculations';
 import { StorageService } from '@/utils/storage';
@@ -37,35 +37,28 @@ export function useInvoiceData() {
   const [invoice, setInvoice] = useSessionStorage<Invoice>('zapinvoice_draft_invoice', createDefaultInvoice());
   const [isCalculating, setIsCalculating] = useState(false);
 
-  // Calculate totals whenever items, discount, or tax rate changes
+  // Manual calculate function that can be called when needed
   const calculateTotals = useCallback(() => {
-    setIsCalculating(true);
-    
-    // Recalculate item amounts first
-    const updatedItems = invoice.items.map(item => ({
-      ...item,
-      amount: InvoiceCalculations.calculateItemAmount(item.quantity, item.rate)
-    }));
+    setInvoice(currentInvoice => {
+      // Recalculate item amounts first
+      const updatedItems = currentInvoice.items.map(item => ({
+        ...item,
+        amount: InvoiceCalculations.calculateItemAmount(item.quantity, item.rate)
+      }));
 
-    const totals = InvoiceCalculations.calculateAllTotals(
-      updatedItems,
-      invoice.discount,
-      invoice.taxRate
-    );
+      const totals = InvoiceCalculations.calculateAllTotals(
+        updatedItems,
+        currentInvoice.discount,
+        currentInvoice.taxRate
+      );
 
-    setInvoice(prev => ({
-      ...prev,
-      items: updatedItems,
-      ...totals
-    }));
-
-    setIsCalculating(false);
-  }, [invoice.items, invoice.discount, invoice.taxRate, setInvoice]);
-
-  // Auto-calculate totals when relevant fields change
-  useEffect(() => {
-    calculateTotals();
-  }, [calculateTotals]);
+      return {
+        ...currentInvoice,
+        items: updatedItems,
+        ...totals
+      };
+    });
+  }, []);
 
   // Add new invoice item
   const addItem = useCallback(() => {
@@ -81,7 +74,8 @@ export function useInvoiceData() {
       ...prev,
       items: [...prev.items, newItem]
     }));
-  }, [setInvoice]);
+    setTimeout(calculateTotals, 0);
+  }, [calculateTotals]);
 
   // Remove invoice item
   const removeItem = useCallback((itemId: string) => {
@@ -89,7 +83,8 @@ export function useInvoiceData() {
       ...prev,
       items: prev.items.filter(item => item.id !== itemId)
     }));
-  }, [setInvoice]);
+    setTimeout(calculateTotals, 0);
+  }, [calculateTotals]);
 
   // Update invoice item
   const updateItem = useCallback((itemId: string, updates: Partial<InvoiceItem>) => {
@@ -99,7 +94,8 @@ export function useInvoiceData() {
         item.id === itemId ? { ...item, ...updates } : item
       )
     }));
-  }, [setInvoice]);
+    setTimeout(calculateTotals, 0);
+  }, [calculateTotals]);
 
   // Update company profile
   const updateCompanyProfile = useCallback((updates: Partial<CompanyProfile>) => {
@@ -112,7 +108,11 @@ export function useInvoiceData() {
   // Update invoice fields
   const updateInvoice = useCallback((updates: Partial<Invoice>) => {
     setInvoice(prev => ({ ...prev, ...updates }));
-  }, [setInvoice]);
+    // If discount or tax rate changed, recalculate
+    if ('discount' in updates || 'taxRate' in updates) {
+      setTimeout(calculateTotals, 0);
+    }
+  }, [calculateTotals]);
 
   // Save company profile to localStorage
   const saveCompanyProfile = useCallback(() => {

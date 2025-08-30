@@ -49,6 +49,13 @@ export function InvoicePreview({ invoice, onPrint, onFullscreen }: InvoicePrevie
                     alt="Company Logo"
                     className="w-full h-full object-contain"
                     data-testid="company-logo"
+                    onError={(e) => {
+                      console.error('Logo failed to load:', invoice.companyProfile.logo);
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    onLoad={() => {
+                      console.log('Logo loaded successfully');
+                    }}
                   />
                 ) : (
                   <i className="fas fa-building text-blue-600 text-xl" data-testid="logo-placeholder"></i>

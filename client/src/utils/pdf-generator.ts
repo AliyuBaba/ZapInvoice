@@ -19,6 +19,18 @@ export class PDFGenerator {
       
       document.body.appendChild(clonedElement);
 
+      // Wait for all images to load before generating canvas
+      const images = clonedElement.querySelectorAll('img');
+      await Promise.all(Array.from(images).map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          // Timeout after 5 seconds
+          setTimeout(() => resolve(null), 5000);
+        });
+      }));
+
       // Generate canvas from the element
       const canvas = await html2canvas(clonedElement, {
         scale: 2, // Higher scale for better quality
@@ -27,6 +39,8 @@ export class PDFGenerator {
         backgroundColor: '#ffffff',
         width: 800,
         height: clonedElement.scrollHeight + 80, // Add padding
+        logging: false, // Disable logging for cleaner output
+        imageTimeout: 0, // Disable timeout since we're handling it above
       });
 
       // Remove the cloned element
@@ -87,6 +101,18 @@ export class PDFGenerator {
       
       document.body.appendChild(clonedElement);
 
+      // Wait for all images to load before generating canvas
+      const images = clonedElement.querySelectorAll('img');
+      await Promise.all(Array.from(images).map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          // Timeout after 5 seconds
+          setTimeout(() => resolve(null), 5000);
+        });
+      }));
+
       const canvas = await html2canvas(clonedElement, {
         scale: 2,
         useCORS: true,
@@ -94,6 +120,8 @@ export class PDFGenerator {
         backgroundColor: '#ffffff',
         width: 800,
         height: clonedElement.scrollHeight + 80,
+        logging: false,
+        imageTimeout: 0,
       });
 
       document.body.removeChild(clonedElement);
