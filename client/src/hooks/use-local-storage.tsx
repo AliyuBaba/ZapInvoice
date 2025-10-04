@@ -19,11 +19,16 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
   const setValue = (value: T | ((val: T) => T)) => {
     try {
       // Allow value to be a function so we have the same API as useState
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      // Save state
-      setStoredValue(valueToStore);
-      // Save to local storage
-      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      if (value instanceof Function) {
+        setStoredValue(currentValue => {
+          const valueToStore = value(currentValue);
+          window.localStorage.setItem(key, JSON.stringify(valueToStore));
+          return valueToStore;
+        });
+      } else {
+        setStoredValue(value);
+        window.localStorage.setItem(key, JSON.stringify(value));
+      }
     } catch (error) {
       // A more advanced implementation would handle the error case
       console.error(`Error setting localStorage key "${key}":`, error);
@@ -46,9 +51,16 @@ export function useSessionStorage<T>(key: string, initialValue: T) {
 
   const setValue = (value: T | ((val: T) => T)) => {
     try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      setStoredValue(valueToStore);
-      window.sessionStorage.setItem(key, JSON.stringify(valueToStore));
+      if (value instanceof Function) {
+        setStoredValue(currentValue => {
+          const valueToStore = value(currentValue);
+          window.sessionStorage.setItem(key, JSON.stringify(valueToStore));
+          return valueToStore;
+        });
+      } else {
+        setStoredValue(value);
+        window.sessionStorage.setItem(key, JSON.stringify(value));
+      }
     } catch (error) {
       console.error(`Error setting sessionStorage key "${key}":`, error);
     }
