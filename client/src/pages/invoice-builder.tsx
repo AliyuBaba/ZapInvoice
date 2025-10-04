@@ -27,7 +27,7 @@ export default function InvoiceBuilder() {
 
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const [showPreview, setShowPreview] = useState(!isMobile);
+  const [currentStep, setCurrentStep] = useState<'input' | 'preview'>('input');
 
   const handleSaveTemplate = () => {
     const validation = validateInvoice();
@@ -72,6 +72,23 @@ export default function InvoiceBuilder() {
     }
   };
 
+  const handleGoToPreview = () => {
+    const validation = validateInvoice();
+    if (!validation.isValid) {
+      toast({
+        title: "Validation Error",
+        description: validation.errors[0],
+        variant: "destructive"
+      });
+      return;
+    }
+    setCurrentStep('preview');
+  };
+
+  const handleBackToInput = () => {
+    setCurrentStep('input');
+  };
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-border bg-card sticky top-0 z-50">
@@ -104,88 +121,63 @@ export default function InvoiceBuilder() {
               >
                 <i className="fas fa-save"></i>
               </Button>
-              {isMobile && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowPreview(!showPreview)}
-                  title="Toggle Preview"
-                  data-testid="button-toggle-preview"
-                >
-                  <i className={`fas ${showPreview ? 'fa-edit' : 'fa-eye'}`}></i>
-                </Button>
+              {!isMobile && currentStep === 'preview' && (
+                <PDFExportButton invoice={invoice} />
               )}
-              <PDFExportButton invoice={invoice} />
             </div>
           </div>
         </div>
       </header>
 
       <div className="container mx-auto px-4 py-6">
-        {isMobile ? (
-          <div className="space-y-6">
-            {!showPreview ? (
-              <>
-                <CompanyProfileForm
-                  companyProfile={invoice.companyProfile}
-                  onUpdate={updateCompanyProfile}
-                />
-                <ClientInfoForm
-                  invoice={invoice}
-                  onUpdate={updateInvoice}
-                />
-                <InvoiceDetailsForm
-                  invoice={invoice}
-                  onUpdate={updateInvoice}
-                />
-                <InvoiceItemsTable
-                  items={invoice.items}
-                  onAddItem={addItem}
-                  onRemoveItem={removeItem}
-                  onUpdateItem={updateItem}
-                />
-                <CalculationsForm
-                  invoice={invoice}
-                  onUpdate={updateInvoice}
-                />
-              </>
-            ) : (
-              <InvoicePreview
-                invoice={invoice}
-                onPrint={handlePrint}
-                onFullscreen={handleFullscreen}
-              />
-            )}
+        {currentStep === 'input' ? (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <CompanyProfileForm
+              companyProfile={invoice.companyProfile}
+              onUpdate={updateCompanyProfile}
+            />
+            <ClientInfoForm
+              invoice={invoice}
+              onUpdate={updateInvoice}
+            />
+            <InvoiceDetailsForm
+              invoice={invoice}
+              onUpdate={updateInvoice}
+            />
+            <InvoiceItemsTable
+              items={invoice.items}
+              onAddItem={addItem}
+              onRemoveItem={removeItem}
+              onUpdateItem={updateItem}
+            />
+            <CalculationsForm
+              invoice={invoice}
+              onUpdate={updateInvoice}
+            />
+            <div className="flex justify-end pt-4">
+              <Button 
+                size="lg" 
+                onClick={handleGoToPreview}
+                data-testid="button-preview-invoice"
+              >
+                Preview Invoice
+                <i className="fas fa-arrow-right ml-2"></i>
+              </Button>
+            </div>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-2 gap-8">
-            {/* Invoice Form Panel */}
-            <div className="space-y-6">
-              <CompanyProfileForm
-                companyProfile={invoice.companyProfile}
-                onUpdate={updateCompanyProfile}
-              />
-              <ClientInfoForm
-                invoice={invoice}
-                onUpdate={updateInvoice}
-              />
-              <InvoiceDetailsForm
-                invoice={invoice}
-                onUpdate={updateInvoice}
-              />
-              <InvoiceItemsTable
-                items={invoice.items}
-                onAddItem={addItem}
-                onRemoveItem={removeItem}
-                onUpdateItem={updateItem}
-              />
-              <CalculationsForm
-                invoice={invoice}
-                onUpdate={updateInvoice}
-              />
+          <div className="max-w-5xl mx-auto space-y-6">
+            <div className="flex items-center justify-between">
+              <Button 
+                variant="outline"
+                onClick={handleBackToInput}
+                data-testid="button-back-to-input"
+              >
+                <i className="fas fa-arrow-left mr-2"></i>
+                Back to Edit
+              </Button>
+              <PDFExportButton invoice={invoice} />
             </div>
-
-            {/* Invoice Preview Panel */}
             <InvoicePreview
               invoice={invoice}
               onPrint={handlePrint}
@@ -197,33 +189,30 @@ export default function InvoiceBuilder() {
 
       {/* Mobile Navigation Bottom Bar */}
       {isMobile && (
-        <div className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50">
+        <div className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 pb-safe">
           <div className="flex justify-around py-2">
             <Link href="/">
-              <button className="flex flex-col items-center py-2 px-4 text-muted-foreground hover:text-primary">
+              <button className="flex flex-col items-center py-2 px-4 text-muted-foreground hover:text-primary" data-testid="button-mobile-home">
                 <i className="fas fa-home text-lg"></i>
                 <span className="text-xs mt-1">Home</span>
               </button>
             </Link>
-            <button className="flex flex-col items-center py-2 px-4 text-primary">
-              <i className="fas fa-file-invoice text-lg"></i>
-              <span className="text-xs mt-1">Invoice</span>
+            <button 
+              className={`flex flex-col items-center py-2 px-4 ${currentStep === 'input' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+              onClick={() => setCurrentStep('input')}
+              data-testid="button-mobile-input"
+            >
+              <i className="fas fa-edit text-lg"></i>
+              <span className="text-xs mt-1">Edit</span>
             </button>
             <button 
-              className="flex flex-col items-center py-2 px-4 text-muted-foreground hover:text-primary"
-              onClick={() => setShowPreview(!showPreview)}
-              data-testid="button-mobile-toggle-preview"
+              className={`flex flex-col items-center py-2 px-4 ${currentStep === 'preview' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+              onClick={handleGoToPreview}
+              data-testid="button-mobile-preview"
             >
-              <i className={`fas ${showPreview ? 'fa-edit' : 'fa-eye'} text-lg`}></i>
-              <span className="text-xs mt-1">{showPreview ? 'Edit' : 'Preview'}</span>
+              <i className="fas fa-eye text-lg"></i>
+              <span className="text-xs mt-1">Preview</span>
             </button>
-            <div className="flex flex-col items-center py-2 px-4">
-              <PDFExportButton 
-                invoice={invoice} 
-                className="p-1 h-auto bg-transparent hover:bg-transparent text-muted-foreground hover:text-primary"
-              />
-              <span className="text-xs mt-1">Export</span>
-            </div>
           </div>
         </div>
       )}
