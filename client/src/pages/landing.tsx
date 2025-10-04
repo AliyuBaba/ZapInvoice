@@ -41,21 +41,12 @@ export default function LandingPage() {
             Generate beautiful, branded invoices for your business or freelance work. 
             No account required, all data stays on your device.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex justify-center">
             <Link href="/invoice">
               <Button size="lg" className="text-lg font-medium" data-testid="button-create-invoice">
                 Create Your First Invoice
               </Button>
             </Link>
-            <Button 
-              variant="outline" 
-              size="lg" 
-              className="text-lg font-medium"
-              data-testid="button-watch-demo"
-            >
-              <i className="fas fa-play mr-2"></i>
-              Watch Demo
-            </Button>
           </div>
         </div>
 
